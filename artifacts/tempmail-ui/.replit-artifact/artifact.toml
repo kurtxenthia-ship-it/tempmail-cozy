@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "TempMail"
+version = "1.0.0"
+id = "artifacts/tempmail-ui"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23392
+
+[services.development]
+run = "pnpm --filter @workspace/tempmail-ui run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/tempmail-ui", "run", "build" ]
+publicDir = "artifacts/tempmail-ui/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23392"
+BASE_PATH = "/"
