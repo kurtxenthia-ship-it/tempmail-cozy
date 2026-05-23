@@ -1,10 +1,19 @@
 import { useState, useEffect, useRef } from "react";
 import { useCreateMailbox, useGetMailbox, useListMessages, useDeleteMailbox } from "@workspace/api-client-react";
 
+function getStoredAddress(): string | null {
+  const stored = localStorage.getItem("tempmail_address");
+  if (!stored) return null;
+  const domain = stored.split("@")[1] ?? "";
+  if (domain.endsWith(".local") || domain === "") {
+    localStorage.removeItem("tempmail_address");
+    return null;
+  }
+  return stored;
+}
+
 export function useMailbox() {
-  const [address, setAddress] = useState<string | null>(() => {
-    return localStorage.getItem("tempmail_address");
-  });
+  const [address, setAddress] = useState<string | null>(() => getStoredAddress());
   const [isGenerating, setIsGenerating] = useState(false);
   const creatingRef = useRef(false);
 
