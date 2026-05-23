@@ -1,26 +1,9 @@
 import { customAlphabet } from "nanoid";
 
-const ADJECTIVES = [
-  "quick", "brave", "cool", "dark", "fast", "free", "glad", "good",
-  "gray", "huge", "kind", "lazy", "loud", "mild", "neat", "nice",
-  "odd", "pale", "rare", "rich", "safe", "slim", "soft", "tall",
-  "tame", "warm", "wild", "wise", "calm", "bold",
-];
-
-const NOUNS = [
-  "cat", "dog", "fox", "owl", "bat", "bee", "ant", "elk",
-  "jay", "koi", "ram", "yak", "emu", "gnu", "pup", "cub",
-  "hen", "kit", "pea", "ray", "web", "zip", "arc", "bay",
-  "cog", "dim", "echo", "fern", "gem", "hue",
-];
-
-const nanoidNumbers = customAlphabet("0123456789", 4);
+const nanoidAlphanumeric = customAlphabet("abcdefghijklmnopqrstuvwxyz0123456789", 10);
 
 export function generateLocalPart(): string {
-  const adj = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
-  const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)];
-  const num = nanoidNumbers();
-  return `${adj}${noun}${num}`;
+  return nanoidAlphanumeric();
 }
 
 export function getMailDomains(): string[] {
@@ -28,7 +11,7 @@ export function getMailDomains(): string[] {
   if (env) {
     return env.split(",").map((d) => d.trim()).filter(Boolean);
   }
-  return [process.env["MAIL_DOMAIN"] ?? "tempmail.local"];
+  return [process.env["MAIL_DOMAIN"] ?? "tmpinbox.io"];
 }
 
 export function getPrimaryDomain(): string {

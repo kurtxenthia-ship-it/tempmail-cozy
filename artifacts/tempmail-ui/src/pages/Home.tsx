@@ -7,7 +7,7 @@ import { TrashIcon } from "@/components/Icons";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Home() {
-  const { address, mailbox, messages, isLoading, isInitializing, refresh } = useMailbox();
+  const { address, mailbox, messages, isLoading, isInitializing, isGenerating, refresh, generateNew } = useMailbox();
   const deleteAll = useDeleteAllMessages();
   const { toast } = useToast();
 
@@ -59,7 +59,9 @@ export default function Home() {
           address={address} 
           expiresAt={mailbox?.expiresAt} 
           onRefresh={refresh}
-          isLoading={isLoading} 
+          onNew={generateNew}
+          isLoading={isLoading}
+          isGenerating={isGenerating}
         />
 
         <div className="mt-4">

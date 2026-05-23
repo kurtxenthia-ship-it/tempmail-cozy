@@ -1,26 +1,28 @@
-import { useState, useEffect } from "react";
-import { useCreateMailbox, useGetMailbox, useListMessages } from "@workspace/api-client-react";
+import { useState, useEffect, useRef } from "react";
+import { useCreateMailbox, useGetMailbox, useListMessages, useDeleteMailbox } from "@workspace/api-client-react";
 
 export function useMailbox() {
   const [address, setAddress] = useState<string | null>(() => {
     return localStorage.getItem("tempmail_address");
   });
+  const [isGenerating, setIsGenerating] = useState(false);
+  const creatingRef = useRef(false);
 
   const createMailbox = useCreateMailbox();
+  const deleteMailbox = useDeleteMailbox();
 
   const { data: mailbox, isLoading: isMailboxLoading, refetch: refetchMailbox, isError: isMailboxError } = useGetMailbox(
-    address || "", 
+    address || "",
     { query: { enabled: !!address, retry: false } }
   );
 
   const { data: messagesData, isLoading: isMessagesLoading, refetch: refetchMessages } = useListMessages(
-    address || "", 
-    {}, 
+    address || "",
+    {},
     { query: { enabled: !!address, refetchInterval: 10000 } }
   );
 
   useEffect(() => {
-    // If we have an address but it returned an error (likely deleted/expired), clear it
     if (isMailboxError) {
       setAddress(null);
       localStorage.removeItem("tempmail_address");
@@ -28,18 +30,46 @@ export function useMailbox() {
   }, [isMailboxError]);
 
   useEffect(() => {
-    if (!address && !createMailbox.isPending) {
+    if (!address && !creatingRef.current) {
+      creatingRef.current = true;
       createMailbox.mutate(
-        {}, 
+        {},
         {
           onSuccess: (data) => {
             setAddress(data.address);
             localStorage.setItem("tempmail_address", data.address);
+            creatingRef.current = false;
+          },
+          onError: () => {
+            creatingRef.current = false;
           }
         }
       );
     }
-  }, [address, createMailbox.isPending, createMailbox.mutate]);
+  }, [address]);
+
+  const generateNew = () => {
+    if (isGenerating) return;
+    setIsGenerating(true);
+    const old = address;
+
+    createMailbox.mutate(
+      {},
+      {
+        onSuccess: (data) => {
+          setAddress(data.address);
+          localStorage.setItem("tempmail_address", data.address);
+          setIsGenerating(false);
+          if (old) {
+            deleteMailbox.mutate({ address: old });
+          }
+        },
+        onError: () => {
+          setIsGenerating(false);
+        }
+      }
+    );
+  };
 
   return {
     address,
@@ -47,12 +77,14 @@ export function useMailbox() {
     messages: messagesData?.messages || [],
     isInitializing: !address || (isMailboxLoading && !mailbox),
     isLoading: isMailboxLoading || isMessagesLoading,
+    isGenerating,
     refresh: () => {
       if (address) {
         refetchMailbox();
         refetchMessages();
       }
     },
+    generateNew,
     clearAddress: () => {
       setAddress(null);
       localStorage.removeItem("tempmail_address");

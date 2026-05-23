@@ -39,5 +39,5 @@ externalPort = 3001
 
 [userenv.shared]
 SMTP_PORT = "2525"
-MAIL_DOMAIN = "tempmail.local"
-MAIL_DOMAINS = "tempmail.local"
+MAIL_DOMAIN = "tmpinbox.io"
+MAIL_DOMAINS = "tmpinbox.io"

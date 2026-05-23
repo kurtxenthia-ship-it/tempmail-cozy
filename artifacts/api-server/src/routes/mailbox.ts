@@ -17,7 +17,7 @@ const router = Router();
 
 // POST /api/mailbox — create a new temp mailbox
 router.post("/mailbox", async (req: Request, res: Response) => {
-  const body = req.body as {
+  const body = (req.body ?? {}) as {
     address?: string;
     domain?: string;
     ttlSeconds?: number;
