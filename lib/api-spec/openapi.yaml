@@ -3,13 +3,17 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Temp Mail API - Self-hosted disposable email service
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: mailbox
+    description: Mailbox management
+  - name: messages
+    description: Email message operations
 paths:
   /healthz:
     get:
@@ -24,6 +28,222 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /mailbox:
+    post:
+      operationId: createMailbox
+      tags: [mailbox]
+      summary: Create a new temp mailbox
+      description: Generates a new temporary email address
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MailboxInput"
+      responses:
+        "201":
+          description: Mailbox created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailbox"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Email address already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /mailbox/{address}:
+    get:
+      operationId: getMailbox
+      tags: [mailbox]
+      summary: Get mailbox info
+      parameters:
+        - name: address
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Mailbox found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mailbox"
+        "404":
+          description: Mailbox not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteMailbox
+      tags: [mailbox]
+      summary: Delete a mailbox and all its messages
+      parameters:
+        - name: address
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Mailbox deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResult"
+        "404":
+          description: Mailbox not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /mailbox/{address}/messages:
+    get:
+      operationId: listMessages
+      tags: [messages]
+      summary: List all messages in a mailbox
+      parameters:
+        - name: address
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+      responses:
+        "200":
+          description: List of messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageList"
+        "404":
+          description: Mailbox not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteAllMessages
+      tags: [messages]
+      summary: Delete all messages in a mailbox
+      parameters:
+        - name: address
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: All messages deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResult"
+        "404":
+          description: Mailbox not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /mailbox/{address}/messages/{id}:
+    get:
+      operationId: getMessage
+      tags: [messages]
+      summary: Get a specific message
+      parameters:
+        - name: address
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Message found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+        "404":
+          description: Message not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteMessage
+      tags: [messages]
+      summary: Delete a specific message
+      parameters:
+        - name: address
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Message deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteResult"
+        "404":
+          description: Message not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /domains:
+    get:
+      operationId: listDomains
+      tags: [mailbox]
+      summary: List available mail domains
+      description: Returns the list of domains you can create mailboxes on
+      responses:
+        "200":
+          description: List of domains
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DomainList"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +254,187 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    DeleteResult:
+      type: object
+      properties:
+        deleted:
+          type: integer
+        message:
+          type: string
+      required:
+        - deleted
+        - message
+
+    MailboxInput:
+      type: object
+      properties:
+        address:
+          type: string
+          description: Desired email address (local part only, no @domain). If omitted, a random one is generated.
+        domain:
+          type: string
+          description: Domain to use. Defaults to the server's primary domain.
+        ttlSeconds:
+          type: integer
+          description: Mailbox lifetime in seconds. Defaults to 86400 (24h).
+          minimum: 60
+          maximum: 2592000
+
+    Mailbox:
+      type: object
+      properties:
+        id:
+          type: integer
+        address:
+          type: string
+          description: Full email address (local@domain)
+        local:
+          type: string
+          description: Local part of the email address
+        domain:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        messageCount:
+          type: integer
+      required:
+        - id
+        - address
+        - local
+        - domain
+        - expiresAt
+        - createdAt
+        - messageCount
+
+    MessageSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        fromAddress:
+          type: string
+        fromName:
+          type: ["string", "null"]
+        subject:
+          type: ["string", "null"]
+        receivedAt:
+          type: string
+          format: date-time
+        isRead:
+          type: boolean
+        hasAttachments:
+          type: boolean
+        size:
+          type: integer
+      required:
+        - id
+        - fromAddress
+        - subject
+        - receivedAt
+        - isRead
+        - hasAttachments
+        - size
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: integer
+        mailboxId:
+          type: integer
+        fromAddress:
+          type: string
+        fromName:
+          type: ["string", "null"]
+        toAddress:
+          type: string
+        subject:
+          type: ["string", "null"]
+        bodyText:
+          type: ["string", "null"]
+        bodyHtml:
+          type: ["string", "null"]
+        rawHeaders:
+          type: string
+        receivedAt:
+          type: string
+          format: date-time
+        isRead:
+          type: boolean
+        hasAttachments:
+          type: boolean
+        attachments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Attachment"
+        size:
+          type: integer
+      required:
+        - id
+        - mailboxId
+        - fromAddress
+        - toAddress
+        - receivedAt
+        - isRead
+        - hasAttachments
+        - attachments
+        - size
+
+    Attachment:
+      type: object
+      properties:
+        filename:
+          type: ["string", "null"]
+        contentType:
+          type: string
+        size:
+          type: integer
+        contentId:
+          type: ["string", "null"]
+      required:
+        - contentType
+        - size
+
+    MessageList:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/MessageSummary"
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+      required:
+        - messages
+        - total
+        - limit
+        - offset
+
+    DomainList:
+      type: object
+      properties:
+        domains:
+          type: array
+          items:
+            type: string
+        primary:
+          type: string
+      required:
+        - domains
+        - primary
