@@ -45,3 +45,4 @@ externalPort = 3001
 SMTP_PORT = "2525"
 MAIL_DOMAIN = "tmpinbox.io"
 MAIL_DOMAINS = "tmpinbox.io"
+RAILWAY_TOKEN = "8ab1a567-a483-4874-8c3b-0a23cc47d4e5"
